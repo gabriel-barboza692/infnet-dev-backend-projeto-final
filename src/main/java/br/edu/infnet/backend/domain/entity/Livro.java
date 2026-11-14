@@ -34,7 +34,7 @@ public class Livro {
   private AutorVO autor;
 
   @Embedded
-  @Column(nullable = false, length = 100)
+  @Column(nullable = false, length = 100, unique = true)
   private ISBNVO isbn;
 
   public Livro(String titulo, ISBNVO iSBN, AutorVO autor) {
