@@ -1,8 +1,8 @@
 package br.edu.infnet.backend.application.service.livro;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import br.edu.infnet.backend.application.dto.livro.LivroDeleteRequest;
 import br.edu.infnet.backend.domain.entity.Livro;
 import br.edu.infnet.backend.domain.entity.Usuario;
 import br.edu.infnet.backend.domain.exception.RecursoNaoEncontradoException;
@@ -17,9 +17,10 @@ public class RemoverLivroService {
   private final UserRepository userRepository;
   private final LivroRepository livroRepository;
 
-  public void remover(LivroDeleteRequest request) {
-    podeRemoverLivro(request.getUsuarioId());
-    Livro livro = findLivroById(request.getLivroId());
+  @Transactional
+  public void remover(Long usuarioId, Long livroId) {
+    podeRemoverLivro(usuarioId);
+    Livro livro = findLivroById(livroId);
     livroRepository.delete(livro);
   }
 
@@ -32,7 +33,7 @@ public class RemoverLivroService {
     Usuario usuario = userRepository.findById(usuarioId).orElseThrow(() -> new RecursoNaoEncontradoException(
         "Usuario com id: " + usuarioId + " não encontrado"));
     if (!Livro.podeAlterarLivro(usuario)) {
-      throw new UsuarioNaoPodeAlterarRecursoException("Usuário não possui permissão para criar um novo livro");
+      throw new UsuarioNaoPodeAlterarRecursoException("Usuário não possui permissão para remover o livro");
     }
   }
 }

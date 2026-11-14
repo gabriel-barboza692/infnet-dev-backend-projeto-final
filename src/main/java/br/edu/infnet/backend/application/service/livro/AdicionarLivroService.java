@@ -1,6 +1,7 @@
 package br.edu.infnet.backend.application.service.livro;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import br.edu.infnet.backend.application.dto.livro.LivroCreateRequest;
 import br.edu.infnet.backend.application.dto.livro.LivroResponse;
@@ -20,8 +21,9 @@ public class AdicionarLivroService {
   private final LivroRepository livroRepository;
   private final UserRepository userRepository;
 
-  public LivroResponse adicionar(LivroCreateRequest request) {
-    podeAdicionarLivro(request.getUsuarioId());
+  @Transactional
+  public LivroResponse adicionar(Long usuarioId, LivroCreateRequest request) {
+    podeAdicionarLivro(usuarioId);
     ISBNVO isbn = new ISBNVO(request.getIsbn());
     AutorVO autorVO = new AutorVO(request.getAutor());
     Livro livro = new Livro(request.getTitulo(), isbn, autorVO);

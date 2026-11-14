@@ -1,9 +1,10 @@
 package br.edu.infnet.backend.application.service.livro;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import br.edu.infnet.backend.application.dto.livro.LivroAtualizarRequest;
-import br.edu.infnet.backend.application.dto.livro.LivroAtualizarResponse;
+import br.edu.infnet.backend.application.dto.livro.LivroResponse;
 import br.edu.infnet.backend.domain.entity.Livro;
 import br.edu.infnet.backend.domain.entity.Usuario;
 import br.edu.infnet.backend.domain.exception.RecursoNaoEncontradoException;
@@ -20,16 +21,17 @@ public class AtualizarLivroService {
   private final UserRepository userRepository;
   private final LivroRepository livroRepository;
 
-  public LivroAtualizarResponse atualizar(LivroAtualizarRequest request) {
-    podeAtualizarLivro(request.getUsuarioId());
-    Livro livro = findLivroById(request.getLivroId());
+  @Transactional
+  public LivroResponse atualizar(Long usuarioId, Long livroId, LivroAtualizarRequest request) {
+    podeAtualizarLivro(usuarioId);
+    Livro livro = findLivroById(livroId);
     ISBNVO isbnvo = new ISBNVO(request.getIsbn());
     AutorVO autorVO = new AutorVO(request.getAutor());
     livro.setAutor(autorVO);
     livro.setIsbn(isbnvo);
     livro.setTitulo(request.getTitulo());
     livroRepository.save(livro);
-    LivroAtualizarResponse livroAtualizarResponse = new LivroAtualizarResponse(livro.getId(), livro.getTitulo(),
+    LivroResponse livroAtualizarResponse = new LivroResponse(livro.getId(), livro.getTitulo(),
         livro.getAutor().nome(), livro.getIsbn().value());
     return livroAtualizarResponse;
   }
@@ -43,7 +45,7 @@ public class AtualizarLivroService {
     Usuario usuario = userRepository.findById(usuarioId).orElseThrow(() -> new RecursoNaoEncontradoException(
         "Usuario com id: " + usuarioId + " não encontrado"));
     if (!Livro.podeAlterarLivro(usuario)) {
-      throw new UsuarioNaoPodeAlterarRecursoException("Usuário não possui permissão para criar um novo livro");
+      throw new UsuarioNaoPodeAlterarRecursoException("Usuário não possui permissão para atualizar o livro");
     }
   }
 }
