@@ -40,7 +40,7 @@ public class LivroController {
   public ResponseEntity<List<LivroResponse>> findAll() {
     List<Livro> livros = livroRepository.findAll();
     List<LivroResponse> livrosResponse = livros.stream()
-        .map((l) -> new LivroResponse(l.getId(), l.getTitulo(), l.getAutor().nome(), l.getIsbn().value())).toList();
+        .map((l) -> new LivroResponse(l.getId(), l.getTitulo(), l.getAutor(), l.getIsbn())).toList();
     return ResponseEntity.ok(livrosResponse);
   }
 
@@ -48,8 +48,8 @@ public class LivroController {
   public ResponseEntity<LivroResponse> findById(@PathVariable Long id) {
     Livro livro = livroRepository.findById(id)
         .orElseThrow(() -> new RecursoNaoEncontradoException("Livro com id: " + id + " não foi encontrado"));
-    LivroResponse livroResponse = new LivroResponse(livro.getId(), livro.getTitulo(), livro.getAutor().nome(),
-        livro.getIsbn().value());
+    LivroResponse livroResponse = new LivroResponse(livro.getId(), livro.getTitulo(), livro.getAutor(),
+        livro.getIsbn());
     return ResponseEntity.ok(livroResponse);
   }
 

@@ -11,8 +11,6 @@ import br.edu.infnet.backend.domain.exception.RecursoNaoEncontradoException;
 import br.edu.infnet.backend.domain.exception.UsuarioNaoPodeAlterarRecursoException;
 import br.edu.infnet.backend.domain.repository.LivroRepository;
 import br.edu.infnet.backend.domain.repository.UserRepository;
-import br.edu.infnet.backend.domain.vo.AutorVO;
-import br.edu.infnet.backend.domain.vo.ISBNVO;
 import lombok.AllArgsConstructor;
 
 @AllArgsConstructor
@@ -25,14 +23,12 @@ public class AtualizarLivroService {
   public LivroResponse atualizar(Long usuarioId, Long livroId, LivroAtualizarRequest request) {
     podeAtualizarLivro(usuarioId);
     Livro livro = findLivroById(livroId);
-    ISBNVO isbnvo = new ISBNVO(request.getIsbn());
-    AutorVO autorVO = new AutorVO(request.getAutor());
-    livro.setAutor(autorVO);
-    livro.setIsbn(isbnvo);
+    livro.setAutor(request.getAutor());
+    livro.setIsbn(request.getIsbn());
     livro.setTitulo(request.getTitulo());
     livroRepository.save(livro);
     LivroResponse livroAtualizarResponse = new LivroResponse(livro.getId(), livro.getTitulo(),
-        livro.getAutor().nome(), livro.getIsbn().value());
+        livro.getAutor(), livro.getIsbn());
     return livroAtualizarResponse;
   }
 

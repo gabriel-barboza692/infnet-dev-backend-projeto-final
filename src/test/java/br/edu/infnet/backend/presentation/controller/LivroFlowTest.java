@@ -15,9 +15,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -47,8 +50,6 @@ import br.edu.infnet.backend.domain.entity.Usuario;
 import br.edu.infnet.backend.domain.enums.NomeGrupo;
 import br.edu.infnet.backend.domain.repository.LivroRepository;
 import br.edu.infnet.backend.domain.repository.UserRepository;
-import br.edu.infnet.backend.domain.vo.AutorVO;
-import br.edu.infnet.backend.domain.vo.ISBNVO;
 import br.edu.infnet.backend.presentation.exception.GlobalExceptionHandler;
 import jakarta.servlet.Filter;
 
@@ -133,7 +134,9 @@ class LivroFlowTest {
     mvc.perform(requisicao("POST", LIVRO_JSON).header("Authorization", "Bearer " + token))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.id").value(10))
-        .andExpect(jsonPath("$.titulo").value("Dom Casmurro"));
+        .andExpect(jsonPath("$.titulo").value("Dom Casmurro"))
+        .andExpect(jsonPath("$.autor").value("Machado de Assis"))
+        .andExpect(jsonPath("$.isbn").value("9788535914849"));
     verify(userRepository).findById(7L);
     verify(livroRepository).save(any(Livro.class));
   }
@@ -142,7 +145,7 @@ class LivroFlowTest {
   @ValueSource(strings = { "PUT", "DELETE" })
   void usaIdDaUrlEUsuarioDoToken(String metodo) throws Exception {
     String token = tokenPara(NomeGrupo.BIBLIOTECARIO);
-    Livro livro = new Livro("Titulo antigo", new ISBNVO("9788535914849"), new AutorVO("Autor antigo"));
+    Livro livro = new Livro("Titulo antigo", "9788535914849", "Autor antigo");
     livro.setId(10L);
     when(livroRepository.findById(10L)).thenReturn(Optional.of(livro));
 
@@ -151,7 +154,8 @@ class LivroFlowTest {
       resultado.andExpect(status().isOk())
           .andExpect(jsonPath("$.id").value(10))
           .andExpect(jsonPath("$.titulo").value("Dom Casmurro"))
-          .andExpect(jsonPath("$.autor").value("Machado de Assis"));
+          .andExpect(jsonPath("$.autor").value("Machado de Assis"))
+          .andExpect(jsonPath("$.isbn").value("9788535914849"));
       verify(livroRepository).save(livro);
     } else {
       resultado.andExpect(status().isNoContent());
@@ -187,6 +191,35 @@ class LivroFlowTest {
     Usuario usuario = Usuario.builder().id(7L).email("usuario@example.com").grupos(Set.of(grupo)).build();
     when(userRepository.findById(7L)).thenReturn(Optional.of(usuario));
     return tokenService.generateToken(usuario);
+  }
+
+  @ParameterizedTest
+  @MethodSource("dadosInvalidos")
+  void dtosValidamAutorEIsbnAntesDePersistir(String metodo, String campo, String valorJson) throws Exception {
+    String token = tokenPara(NomeGrupo.BIBLIOTECARIO);
+    String valorOriginal = campo.equals("autor") ? "\"Machado de Assis\"" : "\"9788535914849\"";
+    String body = LIVRO_JSON.replace("\"" + campo + "\":" + valorOriginal,
+        "\"" + campo + "\":" + valorJson);
+
+    mvc.perform(requisicao(metodo, body).header("Authorization", "Bearer " + token))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors[?(@.field == '" + campo + "')]").isNotEmpty());
+    verifyNoInteractions(userRepository, livroRepository);
+  }
+
+  static Stream<Arguments> dadosInvalidos() {
+    return Stream.of("POST", "PUT").flatMap(metodo -> Stream.of(
+        new String[] { "autor", "null" },
+        new String[] { "autor", "\"\"" },
+        new String[] { "autor", "\"     \"" },
+        new String[] { "isbn", "null" },
+        new String[] { "isbn", "\"\"" },
+        new String[] { "isbn", "\"             \"" },
+        new String[] { "isbn", "\"978853591484A\"" },
+        new String[] { "isbn", "\"978853591484\"" },
+        new String[] { "isbn", "\"97885359148499\"" },
+        new String[] { "isbn", "\"97885359 4849\"" })
+        .map(dado -> Arguments.of(metodo, dado[0], dado[1])));
   }
 
   private MockHttpServletRequestBuilder requisicao(String metodo, String body) {

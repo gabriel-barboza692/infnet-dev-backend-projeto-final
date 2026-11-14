@@ -11,8 +11,6 @@ import br.edu.infnet.backend.domain.exception.RecursoNaoEncontradoException;
 import br.edu.infnet.backend.domain.exception.UsuarioNaoPodeAlterarRecursoException;
 import br.edu.infnet.backend.domain.repository.LivroRepository;
 import br.edu.infnet.backend.domain.repository.UserRepository;
-import br.edu.infnet.backend.domain.vo.AutorVO;
-import br.edu.infnet.backend.domain.vo.ISBNVO;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -24,12 +22,10 @@ public class AdicionarLivroService {
   @Transactional
   public LivroResponse adicionar(Long usuarioId, LivroCreateRequest request) {
     podeAdicionarLivro(usuarioId);
-    ISBNVO isbn = new ISBNVO(request.getIsbn());
-    AutorVO autorVO = new AutorVO(request.getAutor());
-    Livro livro = new Livro(request.getTitulo(), isbn, autorVO);
+    Livro livro = new Livro(request.getTitulo(), request.getIsbn(), request.getAutor());
     Livro savedLivro = livroRepository.save(livro);
     LivroResponse livroResponse = new LivroResponse(savedLivro.getId(), savedLivro.getTitulo(),
-        savedLivro.getAutor().nome(), savedLivro.getIsbn().value());
+        savedLivro.getAutor(), savedLivro.getIsbn());
     return livroResponse;
   }
 

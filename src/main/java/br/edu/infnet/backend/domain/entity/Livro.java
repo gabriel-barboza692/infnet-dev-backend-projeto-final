@@ -1,10 +1,7 @@
 package br.edu.infnet.backend.domain.entity;
 
 import br.edu.infnet.backend.domain.enums.NomeGrupo;
-import br.edu.infnet.backend.domain.vo.AutorVO;
-import br.edu.infnet.backend.domain.vo.ISBNVO;
 import jakarta.persistence.Column;
-import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -15,7 +12,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
-@Entity
+@Entity(name = "livro")
 @Table(name = "livro")
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @Data
@@ -30,17 +27,15 @@ public class Livro {
   @Column(nullable = false, length = 100)
   private String titulo;
 
-  @Embedded
-  @Column(nullable = false, length = 100)
-  private AutorVO autor;
+  @Column(name = "autor", nullable = false, length = 100)
+  private String autor;
 
-  @Embedded
-  @Column(nullable = false, length = 100, unique = true)
-  private ISBNVO isbn;
+  @Column(name = "isbn", nullable = false, length = 13, unique = true)
+  private String isbn;
 
-  public Livro(String titulo, ISBNVO iSBN, AutorVO autor) {
+  public Livro(String titulo, String isbn, String autor) {
     this.titulo = titulo;
-    this.isbn = iSBN;
+    this.isbn = isbn;
     this.autor = autor;
   }
 

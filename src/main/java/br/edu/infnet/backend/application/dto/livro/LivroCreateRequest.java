@@ -1,6 +1,7 @@
 package br.edu.infnet.backend.application.dto.livro;
 
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -8,13 +9,13 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public class LivroCreateRequest {
-  @Size(min = 5)
-  @NotNull
+  @Size(min = 5, max = 100)
+  @NotBlank
   private String titulo;
-  @Size(min = 5)
-  @NotNull
+  @Size(min = 5, max = 100)
+  @NotBlank(message = "Autor não pode possuir nome nulo ou vazio")
   private String autor;
-  @Size(min = 5)
-  @NotNull
+  @NotBlank(message = "ISBN não pode estar vazio")
+  @Pattern(regexp = "[0-9]{13}", message = "ISBN deve conter exatamente 13 dígitos numéricos")
   private String isbn;
 }
