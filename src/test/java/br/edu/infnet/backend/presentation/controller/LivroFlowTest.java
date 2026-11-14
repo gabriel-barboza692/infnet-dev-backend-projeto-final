@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.sql.SQLException;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -27,6 +28,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
@@ -184,6 +186,24 @@ class LivroFlowTest {
         .andExpect(status().isNotFound());
     verify(livroRepository, never()).save(any(Livro.class));
     verify(livroRepository, never()).delete(any(Livro.class));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = { "POST", "PUT" })
+  void isbnDuplicadoRetorna409(String metodo) throws Exception {
+    String token = tokenPara(NomeGrupo.BIBLIOTECARIO);
+    Livro livro = new Livro("Titulo antigo", "9788535914849", "Autor antigo");
+    livro.setId(10L);
+    when(livroRepository.findById(10L)).thenReturn(Optional.of(livro));
+    when(livroRepository.save(any(Livro.class))).thenThrow(new DataIntegrityViolationException(
+        "Erro ao salvar livro", new org.hibernate.exception.ConstraintViolationException(
+            "Dados internos do livro", new SQLException("Dados internos do livro", "23505"), "unique_livro_isbn")));
+
+    mvc.perform(requisicao(metodo, LIVRO_JSON).header("Authorization", "Bearer " + token))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.status").value(409))
+        .andExpect(jsonPath("$.title").value("Valor já cadastrado"))
+        .andExpect(jsonPath("$.detail").value("Já existe um registro com um dos valores únicos informados."));
   }
 
   private String tokenPara(NomeGrupo nomeGrupo) {

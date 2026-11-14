@@ -1,9 +1,12 @@
 package br.edu.infnet.backend.presentation.exception;
 
 import java.net.URI;
+import java.sql.SQLException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -27,10 +30,41 @@ import br.edu.infnet.backend.domain.exception.RecursoNaoEncontradoException;
 import br.edu.infnet.backend.domain.exception.UsuarioJaCadastradoException;
 import br.edu.infnet.backend.domain.exception.UsuarioNaoPodeAlterarRecursoException;
 import br.edu.infnet.backend.domain.exception.UsuarioNaoPodeRealizarEmprestimoException;
+import br.edu.infnet.backend.domain.exception.ValorDuplicadoException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+  @ExceptionHandler(ValorDuplicadoException.class)
+  public ProblemDetail handleValorDuplicado(ValorDuplicadoException exception, WebRequest request) {
+    return problem(HttpStatus.CONFLICT, "Valor já cadastrado", exception.getMessage(), request);
+  }
+
+  @ExceptionHandler(DataIntegrityViolationException.class)
+  public ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException exception, WebRequest request) {
+    if (isUniqueViolation(exception)) {
+      return handleValorDuplicado(new ValorDuplicadoException(exception), request);
+    }
+    return handleUnexpected(exception, request);
+  }
+
+  private boolean isUniqueViolation(Throwable exception) {
+    for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+      if (cause instanceof DuplicateKeyException) {
+        return true;
+      }
+      if (cause instanceof SQLException sqlException) {
+        for (SQLException current = sqlException; current != null; current = current.getNextException()) {
+          // PostgreSQL: unique_violation (inclui violações da chave primária).
+          if ("23505".equals(current.getSQLState())) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
 
   @ExceptionHandler(UsuarioJaCadastradoException.class)
   public ProblemDetail handleUsuarioJaCadastrado(UsuarioJaCadastradoException exception, WebRequest request) {
