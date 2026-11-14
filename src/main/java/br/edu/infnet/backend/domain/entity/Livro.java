@@ -1,5 +1,6 @@
 package br.edu.infnet.backend.domain.entity;
 
+import br.edu.infnet.backend.domain.enums.NomeGrupo;
 import br.edu.infnet.backend.domain.vo.AutorVO;
 import br.edu.infnet.backend.domain.vo.ISBNVO;
 import jakarta.persistence.Column;
@@ -41,6 +42,15 @@ public class Livro {
     this.titulo = titulo;
     this.isbn = iSBN;
     this.autor = autor;
+  }
+
+  public static boolean podeAlterarLivro(Usuario usuario) {
+    if (usuario.getGrupos().stream()
+        .filter((u) -> u.getNomeGrupo() == NomeGrupo.ADMINISTRADOR || u.getNomeGrupo() == NomeGrupo.BIBLIOTECARIO)
+        .toArray().length == 0) {
+      return false;
+    }
+    return true;
   }
 
 }
