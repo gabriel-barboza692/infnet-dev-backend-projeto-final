@@ -1,5 +1,7 @@
 package br.edu.infnet.backend.application.service.livro;
 
+import org.springframework.stereotype.Service;
+
 import br.edu.infnet.backend.application.dto.livro.LivroCreateRequest;
 import br.edu.infnet.backend.application.dto.livro.LivroCreateResponse;
 import br.edu.infnet.backend.domain.entity.Livro;
@@ -13,6 +15,7 @@ import br.edu.infnet.backend.domain.vo.ISBNVO;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
+@Service
 public class AdicionarLivroService {
   private final LivroRepository livroRepository;
   private final UserRepository userRepository;

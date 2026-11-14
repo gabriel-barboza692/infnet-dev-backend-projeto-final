@@ -1,4 +1,6 @@
-package br.edu.infnet.backend.application.service;
+package br.edu.infnet.backend.application.service.livro;
+
+import org.springframework.stereotype.Service;
 
 import br.edu.infnet.backend.application.dto.livro.LivroDeleteRequest;
 import br.edu.infnet.backend.domain.entity.Livro;
@@ -10,6 +12,7 @@ import br.edu.infnet.backend.domain.repository.UserRepository;
 import lombok.AllArgsConstructor;
 
 @AllArgsConstructor
+@Service
 public class RemoverLivroService {
   private final UserRepository userRepository;
   private final LivroRepository livroRepository;
