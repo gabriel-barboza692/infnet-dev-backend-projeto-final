@@ -8,9 +8,6 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public class LivroCreateRequest {
-  @NotNull
-  private Long usuarioId;
-
   @Size(min = 5)
   @NotNull
   private String titulo;
