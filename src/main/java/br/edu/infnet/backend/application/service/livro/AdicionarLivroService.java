@@ -1,7 +1,7 @@
-package br.edu.infnet.backend.application.service;
+package br.edu.infnet.backend.application.service.livro;
 
-import br.edu.infnet.backend.application.dto.livro.LivroRequest;
-import br.edu.infnet.backend.application.dto.livro.LivroResponse;
+import br.edu.infnet.backend.application.dto.livro.LivroCreateRequest;
+import br.edu.infnet.backend.application.dto.livro.LivroCreateResponse;
 import br.edu.infnet.backend.domain.entity.Livro;
 import br.edu.infnet.backend.domain.entity.Usuario;
 import br.edu.infnet.backend.domain.exception.RecursoNaoEncontradoException;
@@ -17,13 +17,13 @@ public class AdicionarLivroService {
   private final LivroRepository livroRepository;
   private final UserRepository userRepository;
 
-  public LivroResponse adicionar(LivroRequest request) {
+  public LivroCreateResponse adicionar(LivroCreateRequest request) {
     podeAdicionarLivro(request.getUsuarioId());
     ISBNVO isbn = new ISBNVO(request.getIsbn());
     AutorVO autorVO = new AutorVO(request.getAutor());
     Livro livro = new Livro(request.getTitulo(), isbn, autorVO);
     Livro savedLivro = livroRepository.save(livro);
-    LivroResponse livroResponse = new LivroResponse(savedLivro.getId(), savedLivro.getTitulo(),
+    LivroCreateResponse livroResponse = new LivroCreateResponse(savedLivro.getId(), savedLivro.getTitulo(),
         savedLivro.getAutor().nome(), savedLivro.getIsbn().value());
     return livroResponse;
   }
