@@ -1,5 +1,8 @@
 package br.edu.infnet.backend.application.service;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -12,8 +15,12 @@ import br.edu.infnet.backend.application.dto.login.LoginResponse;
 import br.edu.infnet.backend.application.dto.usuario.RegisterUsuarioRequest;
 import br.edu.infnet.backend.application.dto.usuario.RegisterUsuarioResponse;
 import br.edu.infnet.backend.config.TokenService;
+import br.edu.infnet.backend.domain.entity.Grupo;
 import br.edu.infnet.backend.domain.entity.Usuario;
+import br.edu.infnet.backend.domain.enums.NomeGrupo;
+import br.edu.infnet.backend.domain.exception.RecursoNaoEncontradoException;
 import br.edu.infnet.backend.domain.exception.UsuarioJaCadastradoException;
+import br.edu.infnet.backend.domain.repository.GrupoRepository;
 import br.edu.infnet.backend.domain.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 
@@ -24,6 +31,7 @@ public class AuthenticationService {
   private final UserRepository userRepository;
   private final PasswordEncoder passwordEncoder;
   private final AuthenticationManager authenticationManager;
+  private final GrupoRepository grupoRepository;
 
   public LoginResponse login(LoginRequest request) {
     UsernamePasswordAuthenticationToken userAndPass = new UsernamePasswordAuthenticationToken(request.getEmail(),
@@ -38,6 +46,8 @@ public class AuthenticationService {
     if (userRepository.existsByEmail(request.getEmail())) {
       throw new UsuarioJaCadastradoException();
     }
+    Grupo leitor = grupoRepository.findByNomeGrupo(NomeGrupo.LEITOR)
+        .orElseThrow(() -> new RecursoNaoEncontradoException("Grupo leitor não cadastrado"));
     Usuario usuario = Usuario
         .builder()
         .nome(request.getNome())
@@ -45,6 +55,7 @@ public class AuthenticationService {
         .matricula(request.getMatricula())
         .password(passwordEncoder.encode(request.getPassword()))
         .tipoUsuario(request.getTipoUsuario())
+        .grupos(new HashSet<>(Set.of(leitor)))
         .build();
     try {
       userRepository.saveAndFlush(usuario);
