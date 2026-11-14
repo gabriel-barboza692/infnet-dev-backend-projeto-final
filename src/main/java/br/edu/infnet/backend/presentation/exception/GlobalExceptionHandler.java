@@ -25,7 +25,7 @@ import br.edu.infnet.backend.domain.exception.ExemplarImproprioException;
 import br.edu.infnet.backend.domain.exception.ExemplarJaEmprestadoException;
 import br.edu.infnet.backend.domain.exception.RecursoNaoEncontradoException;
 import br.edu.infnet.backend.domain.exception.UsuarioJaCadastradoException;
-import br.edu.infnet.backend.domain.exception.UsuarioNaoPodeRealizarEmprestimo;
+import br.edu.infnet.backend.domain.exception.UsuarioNaoPodeRealizarEmprestimoException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
@@ -36,8 +36,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return problem(HttpStatus.CONFLICT, "Usuário já cadastrado", exception.getMessage(), request);
   }
 
-  @ExceptionHandler(UsuarioNaoPodeRealizarEmprestimo.class)
-  public ProblemDetail handlerUsuarioNaoPodeRealizarEmprestimo(UsuarioNaoPodeRealizarEmprestimo exception,
+  @ExceptionHandler(UsuarioNaoPodeRealizarEmprestimoException.class)
+  public ProblemDetail handlerUsuarioNaoPodeRealizarEmprestimo(UsuarioNaoPodeRealizarEmprestimoException exception,
       WebRequest request) {
     return problem(HttpStatus.CONFLICT, "Usuário ultrapassou o limite de empréstimos", exception.getMessage(), request);
   }

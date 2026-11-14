@@ -1,7 +1,7 @@
 package br.edu.infnet.backend.domain.exception;
 
-public class UsuarioNaoPodeRealizarEmprestimo extends RuntimeException {
-  public UsuarioNaoPodeRealizarEmprestimo(String message) {
+public class UsuarioNaoPodeRealizarEmprestimoException extends RuntimeException {
+  public UsuarioNaoPodeRealizarEmprestimoException(String message) {
     super(message);
   }
 }
