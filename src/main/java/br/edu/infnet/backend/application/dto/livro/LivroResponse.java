@@ -7,7 +7,7 @@ import lombok.Getter;
 
 @AllArgsConstructor
 @Getter
-public class LivroAtualizarResponse {
+public class LivroResponse {
   @NotNull
   private Long id;
   @Size(min = 5)
