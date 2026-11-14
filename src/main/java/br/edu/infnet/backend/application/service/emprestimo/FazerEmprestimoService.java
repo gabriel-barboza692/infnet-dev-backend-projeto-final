@@ -1,4 +1,4 @@
-package br.edu.infnet.backend.application.service;
+package br.edu.infnet.backend.application.service.emprestimo;
 
 import java.time.LocalDate;
 import java.util.List;
