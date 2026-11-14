@@ -46,7 +46,10 @@ import br.edu.infnet.backend.config.SecurityConfig;
 import br.edu.infnet.backend.config.SecurityExceptionHandler;
 import br.edu.infnet.backend.config.SecurityFilter;
 import br.edu.infnet.backend.config.TokenService;
+import br.edu.infnet.backend.domain.entity.Grupo;
 import br.edu.infnet.backend.domain.entity.Usuario;
+import br.edu.infnet.backend.domain.enums.NomeGrupo;
+import br.edu.infnet.backend.domain.repository.GrupoRepository;
 import br.edu.infnet.backend.domain.repository.UserRepository;
 import br.edu.infnet.backend.presentation.exception.GlobalExceptionHandler;
 import jakarta.servlet.Filter;
@@ -56,12 +59,18 @@ import jakarta.servlet.Filter;
 class AuthFlowTest {
   @Configuration
   @EnableWebMvc
-  @Import({SecurityConfig.class, SecurityFilter.class, TokenService.class, AuthService.class, AuthenticationService.class,
-      AuthController.class, GlobalExceptionHandler.class, SecurityExceptionHandler.class})
+  @Import({ SecurityConfig.class, SecurityFilter.class, TokenService.class, AuthService.class,
+      AuthenticationService.class,
+      AuthController.class, GlobalExceptionHandler.class, SecurityExceptionHandler.class })
   static class TestConfig {
     @Bean
     UserRepository userRepository() {
       return mock(UserRepository.class);
+    }
+
+    @Bean
+    GrupoRepository grupoRepository() {
+      return mock(GrupoRepository.class);
     }
   }
 
@@ -72,6 +81,8 @@ class AuthFlowTest {
   private Filter securityFilterChain;
   @Autowired
   private UserRepository repository;
+  @Autowired
+  private GrupoRepository grupoRepository;
   @Autowired
   private PasswordEncoder passwordEncoder;
   @Autowired
@@ -85,17 +96,18 @@ class AuthFlowTest {
   @BeforeEach
   void setUp() {
     users.clear();
-    reset(repository);
+    reset(repository, grupoRepository);
+    Grupo leitor = Grupo.builder().id(1L).nomeGrupo(NomeGrupo.LEITOR).build();
+    when(grupoRepository.findByNomeGrupo(NomeGrupo.LEITOR)).thenReturn(Optional.of(leitor));
     when(repository.saveAndFlush(any(Usuario.class))).thenAnswer(invocation -> {
       Usuario usuario = invocation.getArgument(0);
       usuario.setId(1L);
       users.put(usuario.getEmail(), usuario);
       return usuario;
     });
-    when(repository.findByEmail(anyString())).thenAnswer(invocation ->
-        Optional.ofNullable(users.get(invocation.getArgument(0))));
-    when(repository.existsByEmail(anyString())).thenAnswer(invocation ->
-        users.containsKey(invocation.getArgument(0)));
+    when(repository.findByEmail(anyString()))
+        .thenAnswer(invocation -> Optional.ofNullable(users.get(invocation.getArgument(0))));
+    when(repository.existsByEmail(anyString())).thenAnswer(invocation -> users.containsKey(invocation.getArgument(0)));
     mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(securityFilterChain).build();
   }
 
@@ -106,7 +118,7 @@ class AuthFlowTest {
     assertNotEquals("senha123", usuario.getPassword());
     assertTrue(passwordEncoder.matches("senha123", usuario.getPassword()));
 
-    String response = mvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON)
+    String response = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
         .content("""
             {"email":"aluno@example.com","senha":"senha123"}
             """))
@@ -115,14 +127,14 @@ class AuthFlowTest {
     var principal = tokenService.validateToken(token).orElseThrow();
     assertEquals(usuario.getId(), principal.userId());
     assertEquals(usuario.getEmail(), principal.email());
-    mvc.perform(head("/auth/validate").header("Authorization", "Bearer " + token))
+    mvc.perform(head("/api/auth/validate").header("Authorization", "Bearer " + token))
         .andExpect(status().isOk());
   }
 
   @Test
   void loginRecusaSenhaIncorreta() throws Exception {
     register();
-    mvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON)
+    mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
         .content("""
             {"email":"aluno@example.com","senha":"senha-errada"}
             """))
@@ -130,12 +142,12 @@ class AuthFlowTest {
         .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
         .andExpect(jsonPath("$.status").value(401))
         .andExpect(jsonPath("$.detail").value("Usuário inexistente ou senha inválida"))
-        .andExpect(jsonPath("$.instance").value("/auth/login"));
+        .andExpect(jsonPath("$.instance").value("/api/auth/login"));
   }
 
   @Test
   void loginRecusaUsuarioInexistente() throws Exception {
-    mvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON)
+    mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
         .content("""
             {"email":"inexistente@example.com","senha":"senha123"}
             """))
@@ -145,8 +157,8 @@ class AuthFlowTest {
 
   @Test
   void validacaoRecusaTokenAusenteOuInvalido() throws Exception {
-    mvc.perform(head("/auth/validate")).andExpect(status().isUnauthorized());
-    mvc.perform(head("/auth/validate").header("Authorization", "Bearer invalido"))
+    mvc.perform(head("/api/auth/validate")).andExpect(status().isUnauthorized());
+    mvc.perform(head("/api/auth/validate").header("Authorization", "Bearer invalido"))
         .andExpect(status().isUnauthorized());
   }
 
@@ -177,7 +189,7 @@ class AuthFlowTest {
   @Test
   void cadastroDuplicadoRetornaConflito() throws Exception {
     when(repository.existsByEmail("aluno@example.com")).thenReturn(true);
-    mvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON).content(registerJson()))
+    mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(registerJson()))
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.status").value(409));
     verify(repository, never()).saveAndFlush(any(Usuario.class));
@@ -188,14 +200,14 @@ class AuthFlowTest {
     when(repository.existsByEmail("aluno@example.com")).thenReturn(false, true);
     when(repository.saveAndFlush(any(Usuario.class)))
         .thenThrow(new DataIntegrityViolationException("unique constraint"));
-    mvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON).content(registerJson()))
+    mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(registerJson()))
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.status").value(409));
   }
 
   @Test
   void validacaoInformaCamposSemExporSenha() throws Exception {
-    mvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON)
+    mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
         .content("""
             {"email":"email-invalido","senha":""}
             """))
@@ -209,14 +221,14 @@ class AuthFlowTest {
 
   @Test
   void jsonMalformadoRetornaBadRequest() throws Exception {
-    mvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).content("{"))
+    mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("{"))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.status").value(400))
         .andExpect(jsonPath("$.detail").value("Envie um JSON válido com os tipos de dados esperados."));
   }
 
   private void register() throws Exception {
-    mvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON)
+    mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
         .content(registerJson()))
         .andExpect(status().isCreated());
   }
