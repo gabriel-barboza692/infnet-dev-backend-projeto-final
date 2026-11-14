@@ -22,7 +22,7 @@ import lombok.AllArgsConstructor;
 
 @Service
 @AllArgsConstructor
-public class FazerEmprestimo {
+public class FazerEmprestimoService {
   private final int LIMITE_EMPRESTIMOS_ATIVOS = 3;
   private final int PRAZO_DEVOLUCAO = 14;
 
