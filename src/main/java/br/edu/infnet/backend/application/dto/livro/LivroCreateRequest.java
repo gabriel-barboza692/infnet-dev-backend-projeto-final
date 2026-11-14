@@ -7,7 +7,7 @@ import lombok.Getter;
 
 @Getter
 @AllArgsConstructor
-public class LivroRequest {
+public class LivroCreateRequest {
   @NotNull
   private Long usuarioId;
 

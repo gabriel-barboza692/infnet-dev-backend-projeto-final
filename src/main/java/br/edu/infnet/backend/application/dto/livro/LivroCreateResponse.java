@@ -6,7 +6,7 @@ import lombok.Getter;
 
 @Getter
 @AllArgsConstructor
-public class LivroResponse {
+public class LivroCreateResponse {
   private Long id;
   @Size(min = 5)
   private String titulo;
