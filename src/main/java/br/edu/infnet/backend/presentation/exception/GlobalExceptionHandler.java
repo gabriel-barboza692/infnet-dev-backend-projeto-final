@@ -25,6 +25,7 @@ import br.edu.infnet.backend.domain.exception.ExemplarImproprioException;
 import br.edu.infnet.backend.domain.exception.ExemplarJaEmprestadoException;
 import br.edu.infnet.backend.domain.exception.RecursoNaoEncontradoException;
 import br.edu.infnet.backend.domain.exception.UsuarioJaCadastradoException;
+import br.edu.infnet.backend.domain.exception.UsuarioNaoPodeAlterarRecursoException;
 import br.edu.infnet.backend.domain.exception.UsuarioNaoPodeRealizarEmprestimoException;
 
 @RestControllerAdvice
@@ -59,9 +60,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return problem(HttpStatus.NOT_FOUND, "Recurso não encontrado", exception.getMessage(), request);
   }
 
-  @ExceptionHandler(UsuarioNaoPodeRealizarEmprestimoException.class)
-  public ProblemDetail handleUsuarioNaoPodeRealizarEmprestimoException(
-      UsuarioNaoPodeRealizarEmprestimoException exception, WebRequest request) {
+  @ExceptionHandler(UsuarioNaoPodeAlterarRecursoException.class)
+  public ProblemDetail handleUsuarioNaoPodeAlterarRecursoException(
+      UsuarioNaoPodeAlterarRecursoException exception, WebRequest request) {
     return problem(HttpStatus.UNAUTHORIZED, "Usuário não está autorizado", exception.getMessage(), request);
   }
 
