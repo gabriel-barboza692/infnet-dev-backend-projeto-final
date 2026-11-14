@@ -63,7 +63,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(UsuarioNaoPodeAlterarRecursoException.class)
   public ProblemDetail handleUsuarioNaoPodeAlterarRecursoException(
       UsuarioNaoPodeAlterarRecursoException exception, WebRequest request) {
-    return problem(HttpStatus.UNAUTHORIZED, "Usuário não está autorizado", exception.getMessage(), request);
+    return problem(HttpStatus.FORBIDDEN, "Usuário não está autorizado", exception.getMessage(), request);
   }
 
   @ExceptionHandler(DomainException.class)
