@@ -12,9 +12,12 @@ public class LivroCreateRequest {
   private Long usuarioId;
 
   @Size(min = 5)
+  @NotNull
   private String titulo;
   @Size(min = 5)
+  @NotNull
   private String autor;
   @Size(min = 5)
+  @NotNull
   private String isbn;
 }
