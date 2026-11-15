@@ -30,11 +30,11 @@ public class FazerEmprestimoService {
   private final UserRepository userRepository;
   private final ExemplarRepository exemplarRepository;
 
-  public EmprestimoResponse fazerEmprestimo(EmprestimoRequest emprestimoRequest) {
+  public EmprestimoResponse fazerEmprestimo(EmprestimoRequest emprestimoRequest, Long usuarioId) {
     Exemplar exemplar = buscarExemplarPorId(emprestimoRequest.getExemplarId());
     validarEstadoDoExemplar(exemplar);
     validarSeOExemplarJaEstaEmprestado(exemplar);
-    Usuario usuario = buscarUsuarioPorId(emprestimoRequest.getUsuarioId());
+    Usuario usuario = buscarUsuarioPorId(usuarioId);
     List<Emprestimo> emprestimosPendentes = emprestimoRepository.buscarEmprestimosPendentes(usuario.getId());
     validarSeOLimiteDeEmprestimoFoiAtingido(emprestimosPendentes);
     return fazerEmprestimoQuandoValido(exemplar, usuario);

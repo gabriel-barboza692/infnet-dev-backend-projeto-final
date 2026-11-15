@@ -7,7 +7,5 @@ import lombok.Getter;
 @Getter
 public class EmprestimoRequest {
 
-  private final Long usuarioId;
-
   private final Long exemplarId;
 }
