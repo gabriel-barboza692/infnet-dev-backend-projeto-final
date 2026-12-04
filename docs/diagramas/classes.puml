@@ -1,0 +1,107 @@
+@startuml
+!include estilo.iuml
+top to bottom direction
+hide empty methods
+hide circle
+skinparam classAttributeIconSize 0
+title Classes do domínio da biblioteca universitária
+
+class Livro {
+  - id: Long
+  - titulo: String
+  - autor: String
+  - isbn: String
+}
+
+class Exemplar {
+  - id: Long
+  - codigoDePatrimonio: String
+  - estadoDeConservacao: EstadoDeConservacaoExemplar
+  - bloqueadoParaUso: boolean
+  + aptoParaUso(): boolean
+}
+
+class Usuario {
+  - id: Long
+  - nome: String
+  - matricula: String
+  - email: String
+  - tipoUsuario: TipoUsuario
+  - situacao: SituacaoCadastro
+  - password: String
+  + cadastroValido(): boolean
+}
+
+class Grupo {
+  - id: Long
+  - nomeGrupo: NomeGrupo
+}
+
+class Emprestimo {
+  - id: Long
+  - dataDeRetirada: LocalDate
+  - prazoDeDevolucao: LocalDate
+  - dataEfetivaDeDevolucao: LocalDate [0..1]
+  + ativo(): boolean
+  + registrarDevolucao(data: LocalDate): void
+  + diasDeAtraso(): long
+}
+
+class Reserva {
+  - id: Long
+  - dataDaReserva: LocalDate
+  - situacao: SituacaoReserva
+  + cancelar(): void
+  + registrarAtendimento(): void
+}
+
+class Multa {
+  - id: Long
+  - valor: BigDecimal
+  - pago: boolean
+  + quitar(): void
+}
+
+abstract class SolicitacaoCirculacao <<proposta>> {
+  - id: Long
+  - situacao: SituacaoSolicitacao
+  + decidir(decisao: DecisaoSolicitacao): void
+  {abstract} + tipo(): TipoSolicitacao
+  {abstract} + alvoId(): Long
+}
+
+class SolicitacaoEmprestimo <<proposta>> {
+  + tipo(): TipoSolicitacao
+  + alvoId(): Long
+}
+
+class SolicitacaoDevolucao <<proposta>> {
+  + tipo(): TipoSolicitacao
+  + alvoId(): Long
+}
+
+Livro "1" -- "0..*" Exemplar : contém
+Exemplar "1" -- "0..*" Emprestimo : histórico
+Usuario "1" -- "0..*" Emprestimo : titular
+Usuario "0..*" -- "0..*" Grupo : pertence a
+Livro "1" -- "0..*" Reserva : título reservado
+Usuario "1" -- "0..*" Reserva : titular
+Emprestimo "1" -- "0..1" Multa : gera
+Usuario "1" -- "0..*" Multa : responsável
+Usuario "1" -- "0..*" SolicitacaoCirculacao : titular
+SolicitacaoCirculacao <|-- SolicitacaoEmprestimo
+SolicitacaoCirculacao <|-- SolicitacaoDevolucao
+SolicitacaoEmprestimo "0..*" --> "1" Exemplar : exemplar solicitado
+SolicitacaoDevolucao "0..*" --> "1" Emprestimo : empréstimo a encerrar
+
+note bottom of Emprestimo
+  Até três ativos por membro.
+  Até um ativo por exemplar.
+  Prazo de 14 dias corridos.
+end note
+
+note bottom of Reserva
+  Exige ao menos um exemplar
+  do título emprestado.
+end note
+@enduml
