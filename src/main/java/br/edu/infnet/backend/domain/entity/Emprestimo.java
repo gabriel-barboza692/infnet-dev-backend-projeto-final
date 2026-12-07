@@ -1,6 +1,9 @@
 package br.edu.infnet.backend.domain.entity;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+
+import br.edu.infnet.backend.domain.exception.ConflitoCirculacaoException;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -45,4 +48,23 @@ public class Emprestimo {
   @ManyToOne
   @JoinColumn(name = "usuario_id", nullable = false)
   Usuario usuario;
+
+  public boolean ativo() {
+    return dataEfetivaDeDevolucao == null;
+  }
+
+  public void exigirAtivo() {
+    if (!ativo()) {
+      throw new ConflitoCirculacaoException("O empréstimo já foi devolvido.");
+    }
+  }
+
+  public void registrarDevolucao(LocalDate data) {
+    exigirAtivo();
+    dataEfetivaDeDevolucao = data;
+  }
+
+  public long diasDeAtraso() {
+    return ativo() ? 0 : Math.max(0, ChronoUnit.DAYS.between(prazoDeDevolucao, dataEfetivaDeDevolucao));
+  }
 }

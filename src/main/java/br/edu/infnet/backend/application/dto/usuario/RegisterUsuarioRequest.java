@@ -11,17 +11,19 @@ import lombok.Getter;
 public class RegisterUsuarioRequest {
   @NotBlank
   @NotNull
-  @Size(min = 5)
+  @Size(min = 5, max = 100)
   private String nome;
 
   @NotNull
   private TipoUsuario tipoUsuario;
 
-  @NotNull
+  @NotBlank
+  @Size(max = 100)
   private String matricula;
 
   @Email
-  @NotNull
+  @NotBlank
+  @Size(max = 100)
   private String email;
 
   @NotBlank

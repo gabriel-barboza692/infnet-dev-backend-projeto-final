@@ -1,10 +1,12 @@
 package br.edu.infnet.backend.application.service.livro;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.edu.infnet.backend.domain.entity.Livro;
 import br.edu.infnet.backend.domain.entity.Usuario;
+import br.edu.infnet.backend.domain.exception.ConflitoDeRecursoException;
 import br.edu.infnet.backend.domain.exception.RecursoNaoEncontradoException;
 import br.edu.infnet.backend.domain.exception.UsuarioNaoPodeAlterarRecursoException;
 import br.edu.infnet.backend.domain.repository.LivroRepository;
@@ -21,7 +23,12 @@ public class RemoverLivroService {
   public void remover(Long usuarioId, Long livroId) {
     podeRemoverLivro(usuarioId);
     Livro livro = findLivroById(livroId);
-    livroRepository.delete(livro);
+    try {
+      livroRepository.delete(livro);
+      livroRepository.flush();
+    } catch (DataIntegrityViolationException exception) {
+      throw new ConflitoDeRecursoException("O livro tem exemplares ou reservas vinculadas.");
+    }
   }
 
   private Livro findLivroById(Long livroId) {

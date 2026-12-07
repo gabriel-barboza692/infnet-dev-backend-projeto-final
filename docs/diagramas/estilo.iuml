@@ -1,0 +1,30 @@
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam defaultFontColor #162D42
+skinparam ArrowColor #22645F
+skinparam ArrowFontColor #16394C
+skinparam TitleFontSize 22
+skinparam TitleFontColor #162D42
+skinparam Shadowing false
+skinparam roundcorner 10
+skinparam nodesep 38
+skinparam ranksep 48
+
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #517284
+  HeaderBackgroundColor #E2EFEE
+}
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #517284
+}
+skinparam rectangle {
+  BackgroundColor #EEF4F7
+  BorderColor #517284
+}
+skinparam legend {
+  BackgroundColor #FFFFFF
+  BorderColor #517284
+}

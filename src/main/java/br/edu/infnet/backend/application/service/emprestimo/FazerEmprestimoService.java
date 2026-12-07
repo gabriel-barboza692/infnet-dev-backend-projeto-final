@@ -1,93 +1,70 @@
 package br.edu.infnet.backend.application.service.emprestimo;
 
+import java.time.Clock;
 import java.time.LocalDate;
-import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import br.edu.infnet.backend.application.dto.emprestimo.EmprestimoRequest;
-import br.edu.infnet.backend.application.dto.emprestimo.EmprestimoResponse;
+import br.edu.infnet.backend.application.service.AcessoBiblioteca;
 import br.edu.infnet.backend.domain.entity.Emprestimo;
 import br.edu.infnet.backend.domain.entity.Exemplar;
 import br.edu.infnet.backend.domain.entity.Usuario;
-import br.edu.infnet.backend.domain.enums.EstadoDeConservacaoExemplar;
 import br.edu.infnet.backend.domain.exception.ExemplarImproprioException;
 import br.edu.infnet.backend.domain.exception.ExemplarJaEmprestadoException;
 import br.edu.infnet.backend.domain.exception.RecursoNaoEncontradoException;
 import br.edu.infnet.backend.domain.exception.UsuarioNaoPodeRealizarEmprestimoException;
 import br.edu.infnet.backend.domain.repository.EmprestimoRepository;
 import br.edu.infnet.backend.domain.repository.ExemplarRepository;
+import br.edu.infnet.backend.domain.repository.LivroRepository;
 import br.edu.infnet.backend.domain.repository.UserRepository;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class FazerEmprestimoService {
-  private final int LIMITE_EMPRESTIMOS_ATIVOS = 3;
-  private final int PRAZO_DEVOLUCAO = 14;
+  private static final int LIMITE_EMPRESTIMOS_ATIVOS = 3;
+  private static final int PRAZO_DEVOLUCAO = 14;
 
   private final EmprestimoRepository emprestimoRepository;
   private final UserRepository userRepository;
   private final ExemplarRepository exemplarRepository;
+  private final LivroRepository livroRepository;
+  private final Clock relogioDaBiblioteca;
 
-  public EmprestimoResponse fazerEmprestimo(EmprestimoRequest emprestimoRequest, Long usuarioId) {
-    Exemplar exemplar = buscarExemplarPorId(emprestimoRequest.getExemplarId());
-    validarEstadoDoExemplar(exemplar);
-    validarSeOExemplarJaEstaEmprestado(exemplar);
-    Usuario usuario = buscarUsuarioPorId(usuarioId);
-    List<Emprestimo> emprestimosPendentes = emprestimoRepository.buscarEmprestimosPendentes(usuario.getId());
-    validarSeOLimiteDeEmprestimoFoiAtingido(emprestimosPendentes);
-    return fazerEmprestimoQuandoValido(exemplar, usuario);
-  }
+  @Transactional
+  public Emprestimo fazerEmprestimo(Long exemplarId, Long membroId) {
+    // A reserva usa a mesma ordem de bloqueio do membro e do livro.
+    Usuario membro = userRepository.buscarParaAtualizacao(membroId)
+        .orElseThrow(() -> new RecursoNaoEncontradoException("Membro com ID " + membroId + " não encontrado."));
+    AcessoBiblioteca.exigirCadastroValido(membro);
+    if (emprestimoRepository.countByUsuario_IdAndDataEfetivaDeDevolucaoIsNull(membroId) >= LIMITE_EMPRESTIMOS_ATIVOS) {
+      throw new UsuarioNaoPodeRealizarEmprestimoException(
+          "O limite de " + LIMITE_EMPRESTIMOS_ATIVOS + " empréstimos ativos foi atingido.");
+    }
 
-  private Exemplar buscarExemplarPorId(Long exemplarId) {
-    return exemplarRepository.findById(exemplarId)
-        .orElseThrow(() -> new RecursoNaoEncontradoException(
-            "Exemplar com id: " + exemplarId + " não encontrado"));
-  }
-
-  private void validarEstadoDoExemplar(Exemplar exemplar) {
-    if (exemplar.getEstadoDeConservacaoExemplar() == EstadoDeConservacaoExemplar.RUIM) {
+    Long livroId = exemplarRepository.buscarLivroId(exemplarId)
+        .orElseThrow(() -> exemplarNaoEncontrado(exemplarId));
+    livroRepository.buscarParaAtualizacao(livroId).orElseThrow(() -> exemplarNaoEncontrado(exemplarId));
+    Exemplar exemplar = exemplarRepository.buscarParaAtualizacao(exemplarId)
+        .orElseThrow(() -> exemplarNaoEncontrado(exemplarId));
+    if (!exemplar.aptoParaUso()) {
       throw new ExemplarImproprioException();
     }
-  }
-
-  private void validarSeOExemplarJaEstaEmprestado(Exemplar exemplar) {
-    if (emprestimoRepository.exemplarEstaEmprestado(exemplar.getId())) {
-      throw new ExemplarJaEmprestadoException("O exemplar com id: " + exemplar.getId() + " já está emprestado");
-    }
-  }
-
-  private Usuario buscarUsuarioPorId(Long usuarioId) {
-    return userRepository.findById(usuarioId)
-        .orElseThrow(() -> new RecursoNaoEncontradoException(
-            "Usuário com id: " + usuarioId + " não encontrado"));
-  }
-
-  private void validarSeOLimiteDeEmprestimoFoiAtingido(List<Emprestimo> emprestimosPendentes) {
-    if (emprestimosPendentes.size() >= LIMITE_EMPRESTIMOS_ATIVOS) {
-      throw new UsuarioNaoPodeRealizarEmprestimoException(
-          "O limite de empréstimos ativos: " + LIMITE_EMPRESTIMOS_ATIVOS + "foi atingido");
+    if (emprestimoRepository.exemplarEstaEmprestado(exemplarId)) {
+      throw new ExemplarJaEmprestadoException("O exemplar com ID " + exemplarId + " já está emprestado.");
     }
 
-  }
-
-  private EmprestimoResponse fazerEmprestimoQuandoValido(Exemplar exemplar, Usuario usuario) {
-    LocalDate agora = LocalDate.now();
-    LocalDate prazoDevolucao = LocalDate.now().plusDays(PRAZO_DEVOLUCAO);
-    Emprestimo emprestimo = Emprestimo
-        .builder()
-        .dataDeRetirada(agora)
-        .prazoDeDevolucao(prazoDevolucao)
-        .dataEfetivaDeDevolucao(null)
+    LocalDate retirada = LocalDate.now(relogioDaBiblioteca);
+    return emprestimoRepository.save(Emprestimo.builder()
+        .usuario(membro)
         .exemplar(exemplar)
-        .usuario(usuario)
-        .build();
-    emprestimoRepository.save(emprestimo);
-
-    EmprestimoResponse emprestimoResponse = new EmprestimoResponse(exemplar.getId(), exemplar.getLivro().getTitulo(),
-        exemplar.getEstadoDeConservacaoExemplar(), prazoDevolucao);
-    return emprestimoResponse;
+        .dataDeRetirada(retirada)
+        .prazoDeDevolucao(retirada.plusDays(PRAZO_DEVOLUCAO))
+        .build());
   }
 
+  private RecursoNaoEncontradoException exemplarNaoEncontrado(Long exemplarId) {
+    return new RecursoNaoEncontradoException("Exemplar com ID " + exemplarId + " não encontrado.");
+  }
 }

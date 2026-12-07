@@ -8,6 +8,8 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import br.edu.infnet.backend.domain.enums.NomeGrupo;
+import br.edu.infnet.backend.domain.enums.SituacaoCadastro;
 import br.edu.infnet.backend.domain.enums.TipoUsuario;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -55,6 +57,21 @@ public class Usuario implements UserDetails {
   @Column(name = "password", nullable = false)
   private String password;
 
+  @Builder.Default
+  @Enumerated(EnumType.STRING)
+  @Column(name = "situacao", nullable = false)
+  private SituacaoCadastro situacao = SituacaoCadastro.ATIVO;
+
+  public boolean cadastroValido() {
+    return situacao == SituacaoCadastro.ATIVO;
+  }
+
+  public boolean podeAdministrarBiblioteca() {
+    return grupos != null && grupos.stream()
+        .map(Grupo::getNomeGrupo)
+        .anyMatch(grupo -> grupo == NomeGrupo.ADMINISTRADOR || grupo == NomeGrupo.BIBLIOTECARIO);
+  }
+
   @Override
   public Collection<? extends GrantedAuthority> getAuthorities() {
     return List.of();
@@ -87,7 +104,7 @@ public class Usuario implements UserDetails {
 
   @Override
   public boolean isEnabled() {
-    return true;
+    return situacao != SituacaoCadastro.INATIVO;
   }
 
   @ManyToMany

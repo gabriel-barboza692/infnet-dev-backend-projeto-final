@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -23,6 +24,8 @@ import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import br.edu.infnet.backend.domain.exception.ConflitoCirculacaoException;
+import br.edu.infnet.backend.domain.exception.ConflitoDeRecursoException;
 import br.edu.infnet.backend.domain.exception.DomainException;
 import br.edu.infnet.backend.domain.exception.ExemplarImproprioException;
 import br.edu.infnet.backend.domain.exception.ExemplarJaEmprestadoException;
@@ -94,6 +97,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return problem(HttpStatus.NOT_FOUND, "Recurso não encontrado", exception.getMessage(), request);
   }
 
+  @ExceptionHandler(ConflitoCirculacaoException.class)
+  public ProblemDetail handleConflitoCirculacao(ConflitoCirculacaoException exception, WebRequest request) {
+    return problem(HttpStatus.CONFLICT, "Conflito na circulação", exception.getMessage(), request);
+  }
+
+  @ExceptionHandler(ConflitoDeRecursoException.class)
+  public ProblemDetail handleConflitoDeRecurso(ConflitoDeRecursoException exception, WebRequest request) {
+    return problem(HttpStatus.CONFLICT, "Conflito no recurso", exception.getMessage(), request);
+  }
+
   @ExceptionHandler(UsuarioNaoPodeAlterarRecursoException.class)
   public ProblemDetail handleUsuarioNaoPodeAlterarRecursoException(
       UsuarioNaoPodeAlterarRecursoException exception, WebRequest request) {
@@ -105,8 +118,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Regra de negócio violada", exception.getMessage(), request);
   }
 
-  @ExceptionHandler(BadCredentialsException.class)
-  public ProblemDetail handleBadCredentials(BadCredentialsException exception, WebRequest request) {
+  @ExceptionHandler({ BadCredentialsException.class, DisabledException.class })
+  public ProblemDetail handleBadCredentials(WebRequest request) {
     return problem(HttpStatus.UNAUTHORIZED, "Credenciais inválidas", "Usuário inexistente ou senha inválida", request);
   }
 

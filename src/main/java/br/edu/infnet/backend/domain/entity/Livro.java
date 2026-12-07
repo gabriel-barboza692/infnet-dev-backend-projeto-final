@@ -1,6 +1,5 @@
 package br.edu.infnet.backend.domain.entity;
 
-import br.edu.infnet.backend.domain.enums.NomeGrupo;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -40,12 +39,7 @@ public class Livro {
   }
 
   public static boolean podeAlterarLivro(Usuario usuario) {
-    if (usuario.getGrupos().stream()
-        .filter((u) -> u.getNomeGrupo() == NomeGrupo.ADMINISTRADOR || u.getNomeGrupo() == NomeGrupo.BIBLIOTECARIO)
-        .toArray().length == 0) {
-      return false;
-    }
-    return true;
+    return usuario.podeAdministrarBiblioteca();
   }
 
 }

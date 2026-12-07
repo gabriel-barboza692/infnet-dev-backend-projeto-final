@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -49,6 +50,7 @@ import br.edu.infnet.backend.config.TokenService;
 import br.edu.infnet.backend.domain.entity.Grupo;
 import br.edu.infnet.backend.domain.entity.Usuario;
 import br.edu.infnet.backend.domain.enums.NomeGrupo;
+import br.edu.infnet.backend.domain.enums.SituacaoCadastro;
 import br.edu.infnet.backend.domain.repository.GrupoRepository;
 import br.edu.infnet.backend.domain.repository.UserRepository;
 import br.edu.infnet.backend.presentation.exception.GlobalExceptionHandler;
@@ -108,6 +110,8 @@ class AuthFlowTest {
     when(repository.findByEmail(anyString()))
         .thenAnswer(invocation -> Optional.ofNullable(users.get(invocation.getArgument(0))));
     when(repository.existsByEmail(anyString())).thenAnswer(invocation -> users.containsKey(invocation.getArgument(0)));
+    when(repository.buscarSituacao(anyLong())).thenAnswer(invocation -> users.values().stream()
+        .filter(usuario -> usuario.getId().equals(invocation.getArgument(0))).map(Usuario::getSituacao).findFirst());
     mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(securityFilterChain).build();
   }
 
@@ -115,6 +119,7 @@ class AuthFlowTest {
   void cadastroSalvaHashELoginPermiteValidarToken() throws Exception {
     register();
     Usuario usuario = users.get("aluno@example.com");
+    assertEquals(SituacaoCadastro.PENDENTE, usuario.getSituacao());
     assertNotEquals("senha123", usuario.getPassword());
     assertTrue(passwordEncoder.matches("senha123", usuario.getPassword()));
 

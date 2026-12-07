@@ -210,6 +210,7 @@ class LivroFlowTest {
     Grupo grupo = Grupo.builder().id(1L).nomeGrupo(nomeGrupo).build();
     Usuario usuario = Usuario.builder().id(7L).email("usuario@example.com").grupos(Set.of(grupo)).build();
     when(userRepository.findById(7L)).thenReturn(Optional.of(usuario));
+    when(userRepository.buscarSituacao(7L)).thenReturn(Optional.of(usuario.getSituacao()));
     return tokenService.generateToken(usuario);
   }
 
@@ -224,7 +225,8 @@ class LivroFlowTest {
     mvc.perform(requisicao(metodo, body).header("Authorization", "Bearer " + token))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.errors[?(@.field == '" + campo + "')]").isNotEmpty());
-    verifyNoInteractions(userRepository, livroRepository);
+    verify(userRepository, never()).findById(7L);
+    verifyNoInteractions(livroRepository);
   }
 
   static Stream<Arguments> dadosInvalidos() {

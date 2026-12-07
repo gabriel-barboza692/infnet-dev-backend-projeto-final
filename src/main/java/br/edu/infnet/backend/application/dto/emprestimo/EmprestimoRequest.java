@@ -1,11 +1,15 @@
 package br.edu.infnet.backend.application.dto.emprestimo;
 
-import lombok.AllArgsConstructor;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import lombok.Getter;
 
-@AllArgsConstructor
 @Getter
 public class EmprestimoRequest {
+  @NotNull
+  @Positive
+  private Long exemplarId;
 
-  private final Long exemplarId;
+  @Positive
+  private Long membroId;
 }

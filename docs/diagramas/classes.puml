@@ -6,17 +6,21 @@ hide circle
 skinparam classAttributeIconSize 0
 title Classes do domínio da biblioteca universitária
 
+interface UserDetails <<Spring Security>>
+
 class Livro {
   - id: Long
   - titulo: String
   - autor: String
   - isbn: String
+  + Livro(titulo: String, isbn: String, autor: String)
+  {static} + podeAlterarLivro(usuario: Usuario): boolean
 }
 
 class Exemplar {
   - id: Long
   - codigoDePatrimonio: String
-  - estadoDeConservacao: EstadoDeConservacaoExemplar
+  - estadoDeConservacaoExemplar: EstadoDeConservacaoExemplar
   - bloqueadoParaUso: boolean
   + aptoParaUso(): boolean
 }
@@ -30,6 +34,7 @@ class Usuario {
   - situacao: SituacaoCadastro
   - password: String
   + cadastroValido(): boolean
+  + podeAdministrarBiblioteca(): boolean
 }
 
 class Grupo {
@@ -39,10 +44,11 @@ class Grupo {
 
 class Emprestimo {
   - id: Long
-  - dataDeRetirada: LocalDate
-  - prazoDeDevolucao: LocalDate
-  - dataEfetivaDeDevolucao: LocalDate [0..1]
+  ~ dataDeRetirada: LocalDate
+  ~ prazoDeDevolucao: LocalDate
+  ~ dataEfetivaDeDevolucao: LocalDate [0..1]
   + ativo(): boolean
+  + exigirAtivo(): void
   + registrarDevolucao(data: LocalDate): void
   + diasDeAtraso(): long
 }
@@ -51,57 +57,51 @@ class Reserva {
   - id: Long
   - dataDaReserva: LocalDate
   - situacao: SituacaoReserva
+  + Reserva(dataDaReserva: LocalDate, livro: Livro, usuario: Usuario)
   + cancelar(): void
   + registrarAtendimento(): void
 }
 
 class Multa {
   - id: Long
-  - valor: BigDecimal
-  - pago: boolean
+  - valorPago: BigDecimal
+  - pago: Boolean
+  + Multa(pago: Boolean, valorPago: BigDecimal, usuario: Usuario, emprestimo: Emprestimo)
   + quitar(): void
 }
 
-abstract class SolicitacaoCirculacao <<proposta>> {
+class SolicitacaoCirculacao {
   - id: Long
-  - situacao: SituacaoSolicitacao
-  + decidir(decisao: DecisaoSolicitacao): void
-  {abstract} + tipo(): TipoSolicitacao
-  {abstract} + alvoId(): Long
+  - tipo: Tipo
+  - situacao: Situacao
+  - membroId: Long
+  - exemplarId: Long [0..1]
+  - emprestimoId: Long [0..1]
+  {static} + paraEmprestimo(membroId: Long, exemplarId: Long): SolicitacaoCirculacao
+  {static} + paraDevolucao(membroId: Long, emprestimoId: Long): SolicitacaoCirculacao
+  + exigirPendente(): void
+  + aprovar(emprestimoId: Long): void
+  + recusar(): void
 }
 
-class SolicitacaoEmprestimo <<proposta>> {
-  + tipo(): TipoSolicitacao
-  + alvoId(): Long
-}
+UserDetails <|.. Usuario
+Usuario "0..*" --> "0..*" Grupo : grupos {Set}
+Exemplar "0..*" --> "1" Livro : livro
+Emprestimo "0..*" --> "1" Exemplar : exemplar
+Emprestimo "0..*" --> "1" Usuario : usuário
+Reserva "0..*" --> "1" Livro : título reservado
+Reserva "0..*" --> "1" Usuario : titular
+Multa "0..1" --> "1" Emprestimo : empréstimo em atraso
+Multa "0..*" --> "1" Usuario : responsável
+SolicitacaoCirculacao "0..*" --> "1" Usuario : membroId
+SolicitacaoCirculacao "0..*" --> "0..1" Exemplar : exemplarId
+SolicitacaoCirculacao "0..*" --> "0..1" Emprestimo : emprestimoId
 
-class SolicitacaoDevolucao <<proposta>> {
-  + tipo(): TipoSolicitacao
-  + alvoId(): Long
-}
-
-Livro "1" -- "0..*" Exemplar : contém
-Exemplar "1" -- "0..*" Emprestimo : histórico
-Usuario "1" -- "0..*" Emprestimo : titular
-Usuario "0..*" -- "0..*" Grupo : pertence a
-Livro "1" -- "0..*" Reserva : título reservado
-Usuario "1" -- "0..*" Reserva : titular
-Emprestimo "1" -- "0..1" Multa : gera
-Usuario "1" -- "0..*" Multa : responsável
-Usuario "1" -- "0..*" SolicitacaoCirculacao : titular
-SolicitacaoCirculacao <|-- SolicitacaoEmprestimo
-SolicitacaoCirculacao <|-- SolicitacaoDevolucao
-SolicitacaoEmprestimo "0..*" --> "1" Exemplar : exemplar solicitado
-SolicitacaoDevolucao "0..*" --> "1" Emprestimo : empréstimo a encerrar
-
-note bottom of Emprestimo
-  Até três ativos por membro.
-  Até um ativo por exemplar.
-  Prazo de 14 dias corridos.
-end note
-
-note bottom of Reserva
-  Exige ao menos um exemplar
-  do título emprestado.
-end note
+legend bottom
+  **Empréstimo** · Prazo de 14 dias corridos, até três ativos por membro e um por exemplar.
+  **Exemplar** · Excelente ou regular, sem bloqueio, é apto para uso.
+  **Reserva** · Exige ao menos um exemplar do título emprestado e um membro ativo.
+  **Solicitação de empréstimo** · Registra o exemplar e, após aprovação, o empréstimo gerado.
+  **Solicitação de devolução** · Registra o empréstimo que será encerrado.
+endlegend
 @enduml

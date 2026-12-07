@@ -18,6 +18,7 @@ import br.edu.infnet.backend.config.TokenService;
 import br.edu.infnet.backend.domain.entity.Grupo;
 import br.edu.infnet.backend.domain.entity.Usuario;
 import br.edu.infnet.backend.domain.enums.NomeGrupo;
+import br.edu.infnet.backend.domain.enums.SituacaoCadastro;
 import br.edu.infnet.backend.domain.exception.RecursoNaoEncontradoException;
 import br.edu.infnet.backend.domain.exception.UsuarioJaCadastradoException;
 import br.edu.infnet.backend.domain.repository.GrupoRepository;
@@ -43,8 +44,19 @@ public class AuthenticationService {
   }
 
   public RegisterUsuarioResponse register(RegisterUsuarioRequest request) {
+    Usuario usuario = cadastrarLeitor(request, SituacaoCadastro.PENDENTE);
+    RegisterUsuarioResponse response = new RegisterUsuarioResponse();
+    response.setNome(usuario.getNome());
+    response.setEmail(usuario.getEmail());
+    return response;
+  }
+
+  public Usuario cadastrarLeitor(RegisterUsuarioRequest request, SituacaoCadastro situacao) {
     if (userRepository.existsByEmail(request.getEmail())) {
       throw new UsuarioJaCadastradoException();
+    }
+    if (userRepository.existsByMatricula(request.getMatricula())) {
+      throw new UsuarioJaCadastradoException("matrícula");
     }
     Grupo leitor = grupoRepository.findByNomeGrupo(NomeGrupo.LEITOR)
         .orElseThrow(() -> new RecursoNaoEncontradoException("Grupo leitor não cadastrado"));
@@ -55,20 +67,20 @@ public class AuthenticationService {
         .matricula(request.getMatricula())
         .password(passwordEncoder.encode(request.getPassword()))
         .tipoUsuario(request.getTipoUsuario())
+        .situacao(situacao)
         .grupos(new HashSet<>(Set.of(leitor)))
         .build();
     try {
-      userRepository.saveAndFlush(usuario);
+      return userRepository.saveAndFlush(usuario);
     } catch (DataIntegrityViolationException exception) {
       // A restrição do banco também protege cadastros simultâneos do mesmo e-mail.
       if (userRepository.existsByEmail(request.getEmail())) {
         throw new UsuarioJaCadastradoException();
       }
+      if (userRepository.existsByMatricula(request.getMatricula())) {
+        throw new UsuarioJaCadastradoException("matrícula");
+      }
       throw exception;
     }
-    RegisterUsuarioResponse response = new RegisterUsuarioResponse();
-    response.setNome(usuario.getNome());
-    response.setEmail(usuario.getEmail());
-    return response;
   }
 }

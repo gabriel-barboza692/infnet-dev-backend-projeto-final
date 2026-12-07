@@ -40,4 +40,15 @@ public class Multa {
   @ManyToOne
   @JoinColumn(name = "emprestimo_id", nullable = false)
   private Emprestimo emprestimo;
+
+  public Multa(Boolean pago, BigDecimal valorPago, Usuario usuario, Emprestimo emprestimo) {
+    this.pago = pago;
+    this.valorPago = valorPago;
+    this.usuario = usuario;
+    this.emprestimo = emprestimo;
+  }
+
+  public void quitar() {
+    pago = true;
+  }
 }

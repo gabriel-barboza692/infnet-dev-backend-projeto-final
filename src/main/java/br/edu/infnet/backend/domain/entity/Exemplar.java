@@ -38,4 +38,12 @@ public class Exemplar {
   @ManyToOne
   @JoinColumn(name = "livro_id", nullable = false)
   private Livro livro;
+
+  @Column(name = "bloqueado_para_uso", nullable = false)
+  private boolean bloqueadoParaUso;
+
+  public boolean aptoParaUso() {
+    return !bloqueadoParaUso && (estadoDeConservacaoExemplar == EstadoDeConservacaoExemplar.EXCELENTE
+        || estadoDeConservacaoExemplar == EstadoDeConservacaoExemplar.REGULAR);
+  }
 }
